@@ -1,0 +1,15 @@
+# Maven build output
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+
+# Mini-Redis runtime & diagnostic artifacts
+*.aof
+*.hprof
+*.jfr
+*.log
