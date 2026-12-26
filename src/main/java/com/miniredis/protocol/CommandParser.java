@@ -3,6 +3,7 @@ package com.miniredis.protocol;
 import com.miniredis.exception.ProtocolException;
 import com.miniredis.model.Command;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +32,7 @@ public class CommandParser {
             case "GET" -> parseGet(tokens);
             case "DEL" -> parseDelete(tokens);
             case "EXPIRE" -> parseExpire(tokens);
+            case "PEXPIREAT" -> parseExpireAt(tokens);
             case "TTL" -> parseTtl(tokens);
             case "PERSIST" -> parsePersist(tokens);
             case "EXISTS" -> parseExists(tokens);
@@ -50,14 +52,20 @@ public class CommandParser {
             return new Command.Set(tokens.get(1), tokens.get(2));
         }
         if (tokens.size() == 5) {
-            if (!tokens.get(3).equalsIgnoreCase("EX")) {
-                throw new ProtocolException(
-                        "Invalid option '" + tokens.get(3) + "'. Usage: SET <key> <value> [EX <seconds>]");
+            String option = tokens.get(3);
+            if (option.equalsIgnoreCase("EX")) {
+                long ttlSeconds = parseLong(tokens.get(4), "EX seconds");
+                return new Command.Set(tokens.get(1), tokens.get(2), ttlSeconds);
             }
-            long ttlSeconds = parseLong(tokens.get(4), "EX seconds");
-            return new Command.Set(tokens.get(1), tokens.get(2), ttlSeconds);
+            if (option.equalsIgnoreCase("PXAT")) {
+                long epochMillis = parseLong(tokens.get(4), "PXAT epochMillis");
+                return new Command.SetAt(tokens.get(1), tokens.get(2), Instant.ofEpochMilli(epochMillis));
+            }
+            throw new ProtocolException(
+                    "Invalid option '" + option + "'. Usage: SET <key> <value> [EX <seconds> | PXAT <epochMillis>]");
         }
-        throw new ProtocolException("Wrong number of arguments for SET. Usage: SET <key> <value> [EX <seconds>]");
+        throw new ProtocolException(
+                "Wrong number of arguments for SET. Usage: SET <key> <value> [EX <seconds> | PXAT <epochMillis>]");
     }
 
     private Command parseGet(List<String> tokens) {
@@ -74,6 +82,12 @@ public class CommandParser {
         requireArgCount(tokens, 3, "EXPIRE <key> <seconds>");
         long seconds = parseLong(tokens.get(2), "EXPIRE seconds");
         return new Command.Expire(tokens.get(1), seconds);
+    }
+
+    private Command parseExpireAt(List<String> tokens) {
+        requireArgCount(tokens, 3, "PEXPIREAT <key> <epochMillis>");
+        long epochMillis = parseLong(tokens.get(2), "PEXPIREAT epochMillis");
+        return new Command.ExpireAt(tokens.get(1), Instant.ofEpochMilli(epochMillis));
     }
 
     private Command parseTtl(List<String> tokens) {
@@ -114,6 +128,7 @@ public class CommandParser {
 
     /**
      * Splits a command line on whitespace while keeping double-quoted phrases as a single token.
+     * Supports backslash escapes (e.g. {@code \"} and {@code \\}) inside quotes.
      */
     private List<String> tokenize(String line) {
         List<String> tokens = new ArrayList<>();
@@ -123,7 +138,10 @@ public class CommandParser {
 
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
-            if (c == '"') {
+            if (c == '\\' && inQuotes && i + 1 < line.length()) {
+                current.append(line.charAt(++i));
+                hasToken = true;
+            } else if (c == '"') {
                 inQuotes = !inQuotes;
                 hasToken = true;
             } else if (Character.isWhitespace(c) && !inQuotes) {

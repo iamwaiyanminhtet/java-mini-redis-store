@@ -5,6 +5,7 @@ import com.miniredis.model.Command;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -82,5 +83,16 @@ class CommandParserTest {
     void rejectsUnclosedQuote() {
         ProtocolException ex = assertThrows(ProtocolException.class, () -> parser.parse("SET msg \"hello"));
         assertTrue(ex.getMessage().contains("Unclosed double quote"));
+    }
+
+    @Test
+    void parsesAbsoluteTimestampCommandsForAofReplay() {
+        long epochMillis = 1766484000000L;
+        assertEquals(
+                Optional.of(new Command.SetAt("otp", "9999", Instant.ofEpochMilli(epochMillis))),
+                parser.parse("SET otp \"9999\" PXAT " + epochMillis));
+        assertEquals(
+                Optional.of(new Command.ExpireAt("otp", Instant.ofEpochMilli(epochMillis))),
+                parser.parse("PEXPIREAT otp " + epochMillis));
     }
 }
