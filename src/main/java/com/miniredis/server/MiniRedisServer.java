@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class MiniRedisServer implements AutoCloseable {
 
     public static final int DEFAULT_PORT = 6379;
-    public static final int DEFAULT_MAX_CONNECTIONS = 100;
+    public static final int DEFAULT_MAX_CONNECTIONS = 256;
 
     private final int port;
     private final MiniRedisStore store;
@@ -64,7 +64,7 @@ public class MiniRedisServer implements AutoCloseable {
             return;
         }
 
-        try (ServerSocket boundSocket = new ServerSocket(port)) {
+        try (ServerSocket boundSocket = new ServerSocket(port, Math.max(512, connectionLimiter.availablePermits()))) {
             this.serverSocket = boundSocket;
             readyLatch.countDown();
             System.out.println("Mini-Redis server listening on port " + boundSocket.getLocalPort());
