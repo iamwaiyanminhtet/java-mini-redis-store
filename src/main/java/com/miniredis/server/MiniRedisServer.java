@@ -86,8 +86,10 @@ public class MiniRedisServer implements AutoCloseable {
                 }
 
                 activeClients.add(clientSocket);
+                store.getMetrics().clientConnected();
                 Runnable onDisconnect = () -> {
                     activeClients.remove(clientSocket);
+                    store.getMetrics().clientDisconnected();
                     connectionLimiter.release();
                 };
 

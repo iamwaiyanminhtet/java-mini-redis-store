@@ -36,6 +36,8 @@ public class CommandParser {
             case "TTL" -> parseTtl(tokens);
             case "PERSIST" -> parsePersist(tokens);
             case "EXISTS" -> parseExists(tokens);
+            case "KEYS" -> parseKeys(tokens);
+            case "STATS" -> parseStats(tokens);
             default -> throw new ProtocolException("Unknown command '" + tokens.getFirst() + "'");
         };
 
@@ -103,6 +105,21 @@ public class CommandParser {
     private Command parseExists(List<String> tokens) {
         requireArgCount(tokens, 2, "EXISTS <key>");
         return new Command.Exists(tokens.get(1));
+    }
+
+    private Command parseKeys(List<String> tokens) {
+        if (tokens.size() == 1) {
+            return new Command.Keys("");
+        }
+        if (tokens.size() == 2) {
+            return new Command.Keys(tokens.get(1));
+        }
+        throw new ProtocolException("Wrong number of arguments for KEYS. Usage: KEYS [prefix]");
+    }
+
+    private Command parseStats(List<String> tokens) {
+        requireArgCount(tokens, 1, "STATS");
+        return new Command.Stats();
     }
 
     private void requireArgCount(List<String> tokens, int expected, String usage) {

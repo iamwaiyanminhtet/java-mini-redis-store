@@ -16,6 +16,8 @@ public class ResponseFormatter {
             case Response.Ok(var message) -> message;
             case Response.Value(var data) -> "\"" + data + "\"";
             case Response.IntegerValue(var value) -> "(integer) " + value;
+            case Response.KeyList(var keys) -> keys.isEmpty() ? "(empty list)" : keys.toString();
+            case Response.StatsReport(var summary) -> summary;
             case Response.NotFound() -> "(nil)";
             case Response.Error(var reason) -> "(error) " + reason;
         };

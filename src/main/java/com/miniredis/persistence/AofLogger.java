@@ -159,6 +159,8 @@ public class AofLogger implements AutoCloseable {
             case Command.Ping ignored -> null;
             case Command.Ttl ignored -> null;
             case Command.Exists ignored -> null;
+            case Command.Keys ignored -> null;
+            case Command.Stats ignored -> null;
         };
     }
 

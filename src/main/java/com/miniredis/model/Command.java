@@ -7,7 +7,8 @@ import java.time.Instant;
  */
 public sealed interface Command
         permits Command.Set, Command.SetAt, Command.Get, Command.Delete, Command.Ping,
-                Command.Expire, Command.ExpireAt, Command.Ttl, Command.Persist, Command.Exists {
+                Command.Expire, Command.ExpireAt, Command.Ttl, Command.Persist, Command.Exists,
+                Command.Keys, Command.Stats {
 
     record Set(String key, String value, Long ttlSeconds) implements Command {
         public Set(String key, String value) {
@@ -38,4 +39,18 @@ public sealed interface Command
     record Persist(String key) implements Command {}
 
     record Exists(String key) implements Command {}
+
+    record Keys(String prefix) implements Command {
+        public Keys {
+            if (prefix == null || prefix.equals("*")) {
+                prefix = "";
+            }
+        }
+
+        public Keys() {
+            this("");
+        }
+    }
+
+    record Stats() implements Command {}
 }

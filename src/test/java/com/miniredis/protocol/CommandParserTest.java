@@ -95,4 +95,15 @@ class CommandParserTest {
                 Optional.of(new Command.ExpireAt("otp", Instant.ofEpochMilli(epochMillis))),
                 parser.parse("PEXPIREAT otp " + epochMillis));
     }
+
+    @Test
+    void parsesKeysAndStatsCommands() {
+        assertEquals(Optional.of(new Command.Keys("")), parser.parse("KEYS"));
+        assertEquals(Optional.of(new Command.Keys("")), parser.parse("KEYS *"));
+        assertEquals(Optional.of(new Command.Keys("user:")), parser.parse("keys user:"));
+        assertEquals(Optional.of(new Command.Stats()), parser.parse("stats"));
+
+        assertThrows(ProtocolException.class, () -> parser.parse("KEYS a b"));
+        assertThrows(ProtocolException.class, () -> parser.parse("STATS extra"));
+    }
 }
